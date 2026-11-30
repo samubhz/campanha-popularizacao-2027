@@ -16,7 +16,6 @@ CATS = {
     'teatro-infantil': ('Teatro infantil', '#2fb283'),
     'danca': ('Dança', '#ff7ab8'),
     'stand-up': ('Stand-up', '#f3cf5e'),
-    'especial': ('Projetos especiais', '#ef5a52'),
 }
 DIA = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']  # weekday(): seg=0
 MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -103,7 +102,18 @@ def foto_src(p):
     if re.match(r'^https?://', p):
         return p
     f = os.path.join(RAIZ, p)
-    return 'file://' + urllib.parse.quote(f) if os.path.exists(f) else ''
+    if not os.path.exists(f):
+        return ''
+    try:  # cópia menor só para o PDF (as fotos do site são em alta)
+        from PIL import Image
+        d = os.path.join(tempfile.gettempdir(), 'fotos-pdf'); os.makedirs(d, exist_ok=True)
+        g = os.path.join(d, os.path.basename(f))
+        if not os.path.exists(g) or os.path.getmtime(g) < os.path.getmtime(f):
+            im = Image.open(f).convert('RGB'); im.thumbnail((720, 720)); im.save(g, quality=58, optimize=True, progressive=True)
+        f = g
+    except ImportError:
+        pass
+    return 'file://' + urllib.parse.quote(f)
 
 
 def videos(s):
@@ -139,8 +149,10 @@ LOJA = CFG.get('lojaUrl', 'https://www.vaaoteatromg.com.br')
 HOJE = dt.date.today().strftime('%d/%m/%Y')
 FORCAR = set(filter(None, os.environ.get('FORCAR_FICHA', '').split(',')))
 APERTAR = set(filter(None, os.environ.get('APERTAR', '').split(',')))
+APERTAR2 = set(filter(None, os.environ.get('APERTAR2', '').split(',')))  # segundo nível, se ainda não couber
 
 CAPA = 'file://' + urllib.parse.quote(os.path.join(RAIZ, 'assets/capa-pdf.jpg'))
+SINPARC = 'file://' + urllib.parse.quote(os.path.join(RAIZ, 'assets/logo-sinparc.png'))
 LOGO = 'file://' + urllib.parse.quote(os.path.join(RAIZ, 'assets/logo-campanha.webp'))
 
 CSS = """
@@ -236,7 +248,7 @@ def tam(txt, base, minimo, largura, linhas_max, lh):
 
 
 def ficha_html(txt):
-    itens = [x.strip() for x in (txt or '').split('|') if x.strip()]
+    itens = [x.strip() for x in (txt or '').split('|') if x.strip() and not re.fullmatch(r'[^:]{1,48}:\s*[-–—]?\s*', x.strip())]
     partes = []
     for it in itens:
         if ':' in it and it.index(':') < 48:
@@ -251,13 +263,14 @@ def pagina_show(i, s, prev, nxt):
     nome, cor = CATS[s['cat']]
     t = s['t']
     f = foto_src(s.get('foto'))
-    img = f'<img src="{e(f)}">' if f else f'<span class="ini cond">{e(s["titulo"][:1])}</span>'
+    pos = s.get('foto_pos_pdf') or ''
+    img = f'<img src="{e(f)}"{f' style="object-position:{e(pos)}"' if pos else ""}>' if f else f'<span class="ini cond">{e(s["titulo"][:1])}</span>'
     selos = ''.join([
         '<span class="selo e">Estreia</span>' if sim(s.get('estreia')) else '',
         '<span class="selo">Libras</span>' if sim(s.get('libras')) else '',
         '<span class="selo">Audiodescrição</span>' if sim(s.get('audiodescricao')) else '',
     ])
-    meta = ' · '.join(x for x in [s.get('genero'), s.get('classificacao'), s.get('duracao')] if x)
+    meta = ' · '.join(f'{k}: {v}' for k, v in [('Gênero', s.get('genero')), ('Classificação', s.get('classificacao')), ('Duração', s.get('duracao'))] if v)
     prod = f"Produção: {s['produtor']}" if s.get('produtor') else ''
     preco_raw = s.get('preco') or str(CFG.get('precoPadrao', ''))
     gratis = norm(preco_raw).strip() in ('0', 'gratuito', 'gratis')
@@ -311,18 +324,18 @@ def pagina_show(i, s, prev, nxt):
     fic = ficha_html(s.get('ficha'))
     fic_txt = re.sub('<[^>]+>', '', fic)
     sid = f'show-{s["id"]}'
-    max_sin = 300 if s['id'] in APERTAR else 400
-    fs_sin = tam(sin, 36, 24, 952, max_sin, 1.34)
+    max_sin = 210 if s['id'] in APERTAR2 else 300 if s['id'] in APERTAR else 400
+    fs_sin = tam(sin, 36, 21 if s['id'] in APERTAR2 else 24, 952, max_sin, 1.34)
     corpo_sin = f'<div class="sec"><div class="lab">Sinopse</div><div class="txt" style="--fs:{fs_sin}px">{e(sin)}</div></div>' if sin else ''
     botao_ficha = f'<a class="btn p fichabtn" href="#{sid}-ficha">📋 Ficha técnica ›</a>' if fic else ''
 
     pg1 = pagina(
-        f'{topo(nome)}<div class="foto"{" style=\"height:340px\"" if s["id"] in APERTAR else ""}>{img}<div class="selos">{selos}</div></div>'
+        f'{topo(nome)}<div class="foto"{" style=\"height:270px\"" if s["id"] in APERTAR2 else " style=\"height:340px\"" if s["id"] in APERTAR else ""}>{img}<div class="selos">{selos}</div></div>'
         f'<div class="corpo"><h1 class="cond" style="font-size:{66 if len(s["titulo"]) < 36 else 52}px">{e(s["titulo"])}</h1>'
         f'<div class="meta">{e(meta)}{" · " if meta and prod else ""}{e(prod)}</div>'
         f'<div class="btns">{comprar}{whats}</div>{local}'
         f'<div class="sec"><div class="lab">Sessões</div><div class="row">{chips}</div></div>'
-        f'<div class="sec preco"><b class="cond">{e(preco)}</b><span>{"promocional · postos, app e internet" if not gratis else ""}'
+        f'<div class="sec preco"><b class="cond">{e(preco)}</b><span>{"Postos Sinparc, app e internet" if not gratis else ""}'
         f'{" · bilheteria " + e(bil) if bil else ""}</span></div>'
         f'{corpo_sin}<div class="sec row">{botao_ficha}</div>{links_html}</div>{rodape(prev, nxt, s["cat"])}',
         cor).replace('<section class="pg ', f'<section id="{sid}" class="pg ', 1)
@@ -361,7 +374,7 @@ pags.append('<section class="pg capa"><a class="go cond" href="#menu">ABRIR A PR
 por_cat = {c: [s for s in SHOWS if s['cat'] == c] for c in CATS}
 botoes = ''.join(f'<a class="big cond" style="--c:{cor};--t:{TEXTO_SOBRE.get(cor, "#fff")}" href="#cat-{c}">{e(nome)}<small>{len(por_cat[c])} espetáculos</small></a>'
                  for c, (nome, cor) in CATS.items() if por_cat[c])
-botoes += '<a class="big cond" style="--c:#5b2d78" href="#ingressos">Ingressos e onde comprar<small>valores, postos de venda e regras</small></a>'
+botoes += '<a class="big cond" style="--c:#5b2d78" href="#ingressos">Ingressos e onde comprar<small>valores e regras</small></a>'
 botoes += '<a class="big cond" style="--c:#5b2d78" href="#teatros">Teatros e endereços<small>com rota no Waze</small></a>'
 pags.append(pagina(
     f'<div class="hero"><img src="{LOGO}"></div><div class="cap" style="padding-top:30px"><div class="lab" style="font-size:28px">Menu</div>'
@@ -394,16 +407,16 @@ regras = ''.join(f'<li>{e(r)}</li>' for r in CFG.get('regras', []))
 postos = ''.join(f'<div class="t-card"><h4 class="cond">{e(p["nome"])}</h4><p>{e(p["endereco"])}<br>{e(p["horario"])}</p></div>' for p in CFG.get('postos', []))
 ct = CFG.get('contato', {})
 pags.append(pagina(
-    f'{topo("Ingressos")}<div class="cap"><h2 class="cond">Ingressos a {e(reais(CFG.get("precoPadrao", "")))}</h2>'
-    f'<p>Valor promocional nos postos Sinparc, no app e na internet.</p>'
+    f'{topo("Ingressos")}<div class="cap"><h2 class="cond">Ingressos: {e(reais(CFG.get("precoPadrao", "")))}</h2>'
+    f'<p>(Valor promocional nos Postos Sinparc, no app e na internet.)</p>'
     f'<a class="btn c" style="display:flex;margin-bottom:34px" href="{e(LOJA)}">🎟 COMPRAR ON-LINE</a>'
-    f'<div class="lab">Postos de venda</div>{postos}<div class="lab" style="margin-top:26px">Bom saber</div><ul class="lista" style="font-size:27px">{regras}</ul>'
+    f'<div class="lab">Bom saber</div><ul class="lista" style="font-size:27px">{regras}</ul>'
     f'<p style="margin-top:20px;font-size:27px">☎ {e(ct.get("telefone", ""))} · WhatsApp {e(ct.get("whatsapp", ""))}<br>{e(ct.get("horario", ""))}</p></div>'
     f'<div class="rod"><a href="#menu">☰ menu</a><span></span><span></span></div>').replace('<section class="pg ', '<section id="ingressos" class="pg ', 1))
 
 # teatros
 tcards = []
-for t in sorted(TEATROS.values(), key=lambda x: norm(x['nome'])):
+for t in sorted((t for t in TEATROS.values() if any(s['t'] is t for s in SHOWS)), key=lambda x: norm(x['nome'])):
     extra = ' · '.join(x for x in [f"{t['lugares']} lugares" if t.get('lugares') else '', t.get('acessibilidade', '')] if x)
     tcards.append(f'<div class="t-card"><h4 class="cond">{e(t["nome"])}</h4><p>📍 {e(endereco_linha(t))}<br>{e(extra)}</p>'
                   f'<div class="row"><a class="btn z p" href="{e(waze(t))}">Abrir no Waze</a><a class="btn p" href="{e(maps(t))}">Google Maps</a></div></div>')
@@ -413,9 +426,10 @@ pags += [f for f in FICHAS if f]
 
 # contracapa
 pags.append(pagina(
-    f'<div class="hero" style="padding-top:260px"><img src="{LOGO}"></div><div class="cap" style="text-align:center"><p style="font-size:38px;color:#f8f0ff">Vem pro teatro!</p>'
+    f'<div class="hero" style="padding-top:260px"><img src="{LOGO}"></div><div class="cap" style="text-align:center"><p style="font-size:38px;color:#f8f0ff">Vem viver esse encontro!</p>'
     f'<a class="btn c" style="display:flex;margin:40px 0" href="{e(SITE)}">Ver a programação atualizada no site</a>'
-    f'<p style="font-size:27px">Realização: Sinparc MG · {e(LOJA.replace("https://", ""))}<br>Programa gerado em {HOJE}. Datas, preços e horários podem mudar: confira no site.</p></div>'
+    f'<div class="lab" style="margin-top:10px">Realização</div><img src="{SINPARC}" style="width:420px;margin:6px auto 34px;display:block">'
+    f'<p style="font-size:27px">{e(LOJA.replace("https://", ""))}<br>Programa gerado em {HOJE}. Datas, preços e horários podem mudar: confira no site.</p></div>'
     f'<div class="rod"><a href="#menu">☰ menu</a><span></span><span></span></div>'))
 
 doc = f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Programação — 52ª Campanha de Popularização Teatro &amp; Dança {fim.year}</title><style>{CSS.replace("CAPA", CAPA)}</style></head><body>{"".join(pags)}</body></html>'
@@ -426,8 +440,9 @@ dom = subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--virtual-time
 ids_est = set(re.findall(r'<section id="([^"]+)"[^>]*data-estouro', dom))
 est_show = {i[5:] for i in ids_est if i.startswith('show-') and not i.endswith('-ficha')}
 novos, apertar = set(), est_show - APERTAR
-if apertar and int(os.environ.get('ITER', '0')) < 4:
-    env = dict(os.environ, FORCAR_FICHA=','.join(FORCAR | novos), APERTAR=','.join(APERTAR | apertar), ITER=str(int(os.environ.get('ITER', '0')) + 1))
+apertar2 = (est_show & APERTAR) - APERTAR2
+if (apertar or apertar2) and int(os.environ.get('ITER', '0')) < 4:
+    env = dict(os.environ, FORCAR_FICHA=','.join(FORCAR | novos), APERTAR=','.join(APERTAR | apertar), APERTAR2=','.join(APERTAR2 | apertar2), ITER=str(int(os.environ.get('ITER', '0')) + 1))
     os.execve(sys.executable, [sys.executable] + sys.argv, env)
 if ids_est:
     print('ATENÇÃO: conteúdo cortado nas páginas:', ', '.join(f'{i} (+{n}px)' for i, n in re.findall(r'<section id="([^"]+)"[^>]*data-estouro="(\d+)"', dom)))
@@ -435,4 +450,11 @@ open(tmp, 'w', encoding='utf-8').write(doc)
 subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--no-pdf-header-footer', '--run-all-compositor-stages-before-draw',
                 '--virtual-time-budget=30000', f'--print-to-pdf={SAIDA}', 'file://' + tmp], check=True,
                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+try:  # compacta o PDF (mantém os links); precisa de: pip install pymupdf
+    import pymupdf
+    d = pymupdf.open(SAIDA); d.subset_fonts()
+    d.save(SAIDA + '.tmp', garbage=4, deflate=True, deflate_images=True, deflate_fonts=True, use_objstms=1); d.close()
+    os.replace(SAIDA + '.tmp', SAIDA)
+except ImportError:
+    pass
 print(f'{len(SHOWS)} espetáculos, {len(pags)} blocos -> {SAIDA} ({os.path.getsize(SAIDA) / 1e6:.1f} MB)')
