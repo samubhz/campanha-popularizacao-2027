@@ -6,7 +6,7 @@
   <title>Campanha de Popularização Teatro &amp; Dança 2027</title>
   <meta name="description" content="Programação completa da Campanha de Popularização Teatro & Dança: busque espetáculos, veja o que acontece hoje, compre ingressos e abra o teatro no Waze.">
   <meta name="theme-color" content="#240a30">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <div id="aviso-exemplo" class="aviso-exemplo" hidden>
@@ -14,10 +14,10 @@
   </div>
 
   <header class="hero">
-    <img src="assets/frase.webp" width="829" height="256" alt="A arte existe porque a vida não basta. Vem pro teatro!" class="hero-frase">
+    <img src="assets/frase.webp" width="868" height="278" alt="A arte existe porque a vida não basta. Vem viver esse encontro!" class="hero-frase">
     <img src="assets/personagem-logo.webp" width="900" height="688" alt="52ª Campanha de Popularização Teatro &amp; Dança" class="hero-img">
     <p class="hero-datas" id="hero-datas"></p>
-    <p class="hero-sub">Teatro adulto · Teatro infantil · Dança · Stand-up · Projetos especiais</p>
+    <p class="hero-sub">Teatro adulto · Teatro infantil · Dança · Stand-up</p>
   </header>
 
   <aside class="patrocinio" id="patrocinio" aria-label="Patrocinador master" hidden></aside>
@@ -34,6 +34,7 @@
       <input id="busca" type="search" placeholder="Buscar espetáculo, teatro, ator, gênero…" autocomplete="off" aria-label="Buscar">
     </div>
     <div class="chips" id="cats" role="group" aria-label="Categorias"></div>
+    <div class="chips generos" id="generos" role="group" aria-label="Gêneros"></div>
     <div class="dias-wrap" id="dias-wrap">
       <div class="dias-topo">
         <button class="chip chip-hoje" id="btn-hoje">Hoje</button>
@@ -56,9 +57,8 @@
 
   <footer class="rodape" id="rodape"></footer>
 
-  <footer class="barra-patro" id="barra-patro" aria-label="Patrocinadores" hidden></footer>
-
+  
   <dialog id="dlg" aria-labelledby="dlg-titulo"></dialog>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>

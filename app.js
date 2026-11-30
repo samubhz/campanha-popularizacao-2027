@@ -10,7 +10,6 @@ const CATS = {
   'teatro-infantil': { nome: 'Teatro infantil' },
   'danca':           { nome: 'Dança' },
   'stand-up':        { nome: 'Stand-up' },
-  'especial':        { nome: 'Projetos especiais' },
 };
 const DIA_CURTO = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const DIA_LONGO = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -181,7 +180,7 @@ const refData = () => (HOJE < CFG.inicio ? CFG.inicio : HOJE);
 
 /* ---------- peças de HTML ---------- */
 function foto(s, grande) {
-  const img = s.foto ? `<img src="${esc(s.foto)}" alt="" loading="lazy">` : `<span class="inicial">${esc(s.titulo.trim()[0] || '')}</span>`;
+  const img = s.foto ? `<img src="${esc(s.foto)}" alt="" loading="lazy"${s.foto_pos ? ` style="object-position:${esc(s.foto_pos)}"` : ''}>` : `<span class="inicial">${esc(s.titulo.trim()[0] || '')}</span>`;
   return img;
 }
 function selos(s) {
@@ -229,7 +228,7 @@ function videoHtml(v, id) {
   return `<a class="btn" href="${esc(v.url)}" target="_blank" rel="noopener">${insta ? '📷' : you ? '▶' : '🔗'} ${rot}</a>`;
 }
 function fichaHtml(txt) {
-  const itens = String(txt || '').split('|').map(x => x.trim()).filter(Boolean);
+  const itens = String(txt || '').split('|').map(x => x.trim()).filter(it => it && !/^[^:]{1,48}:\s*[-–—]?\s*$/.test(it));
   return `<dl class="ficha">${itens.map(it => {
     const i = it.indexOf(':');
     return i > 0 && i < 48 ? `<dt>${esc(it.slice(0, i))}</dt><dd>${esc(it.slice(i + 1).trim())}</dd>` : `<dd class="solo">${esc(it)}</dd>`;
@@ -297,6 +296,13 @@ function renderCats() {
     .filter(([k]) => k === 'todos' || SHOWS.some(s => s.cat === k));
   $('#cats').innerHTML = itens.map(([k, nome]) =>
     `<button class="chip" data-cat="${k}" aria-pressed="${S.cat === k}">${nome}<small>${cnt(k)}</small></button>`).join('');
+}
+function renderGeneros() {
+  const base = SHOWS.filter(s => { const g = S.genero; S.genero = ''; const r = passa(s, false); S.genero = g; return r; });
+  const gs = [...new Set(SHOWS.map(s => s.genero).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
+  $('#generos').innerHTML = `<span class="rotulo">Gênero</span><button class="chip" data-gen="*" aria-pressed="${!S.genero}">Todos</button>` +
+    gs.map(g => [g, base.filter(s => s.genero === g).length]).filter(([g, n]) => n || S.genero === g)
+      .map(([g, n]) => `<button class="chip" data-gen="${esc(g)}" aria-pressed="${S.genero === g}">${esc(g)}<small>${n}</small></button>`).join('');
 }
 function passaSemCat(s) {
   const cat = S.cat; S.cat = 'todos';
@@ -373,7 +379,7 @@ function renderResumo() {
 
 function renderTeatros() {
   const q = norm(S.q);
-  const ts = Object.values(TEATROS).filter(t => !q || norm(`${t.nome} ${t.bairro} ${t.endereco} ${t.cidade}`).includes(q))
+  const ts = Object.values(TEATROS).filter(t => SHOWS.some(s => s.teatro === t.id)).filter(t => !q || norm(`${t.nome} ${t.bairro} ${t.endereco} ${t.cidade}`).includes(q))
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
   $('#resumo').textContent = `${ts.length} teatros e espaços`;
   $('#lista').innerHTML = `<div class="lista-teatros">${ts.map(t => {
@@ -398,11 +404,9 @@ function renderIngressos() {
   $('#resumo').textContent = '';
   const c = CFG.contato || {};
   $('#lista').innerHTML = `
-    <div class="bloco"><h2>Ingressos a ${reais(CFG.precoPadrao)}</h2>
-      <p>Valor promocional nos Postos Sinparc, no app e na internet.</p>
+    <div class="bloco"><h2>Ingressos: ${reais(CFG.precoPadrao)}</h2>
+      <p>(Valor promocional nos Postos Sinparc, no app e na internet.)</p>
       <p><a class="btn primario" href="${esc(CFG.lojaUrl)}" target="_blank" rel="noopener">🎟 Comprar on-line</a></p></div>
-    <div class="bloco"><h2>Postos de venda</h2><ul>${(CFG.postos || []).map(p =>
-      `<li><b>${esc(p.nome)}</b><br>${esc(p.endereco)}<br><span class="meta">${esc(p.horario)}</span></li>`).join('')}</ul></div>
     <div class="bloco"><h2>Bom saber</h2><ul>${(CFG.regras || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>
     <div class="bloco"><h2>Dúvidas</h2>
       <p>${c.telefone ? `☎ ${esc(c.telefone)}<br>` : ''}${c.whatsapp ? `WhatsApp ${esc(c.whatsapp)}<br>` : ''}${c.horario ? `<span class="meta">${esc(c.horario)}</span><br>` : ''}${c.instagram ? `Instagram ${esc(c.instagram)}` : ''}</p></div>`;
@@ -411,10 +415,10 @@ function renderIngressos() {
 function render() {
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === S.view));
   const filtrosShow = S.view === 'espetaculos';
-  $('#cats').hidden = $('#dias-wrap').hidden = $('#mais').hidden = !filtrosShow;
+  $('#cats').hidden = $('#generos').hidden = $('#dias-wrap').hidden = $('#mais').hidden = !filtrosShow;
   $('#filtros').hidden = S.view === 'ingressos';
   $('#busca').placeholder = filtrosShow ? 'Buscar espetáculo, teatro, ator, gênero…' : 'Buscar teatro ou bairro…';
-  if (filtrosShow) { renderCats(); renderDias(); renderLista(); }
+  if (filtrosShow) { renderCats(); renderGeneros(); renderDias(); renderLista(); }
   else if (S.view === 'teatros') renderTeatros();
   else renderIngressos();
   gravarHash($('#dlg').open ? $('#dlg').dataset.id : '');
@@ -469,18 +473,18 @@ function abrirDetalhe(id, secao) {
   const extras = [s.instagram && `<a class="btn" href="https://www.instagram.com/${esc(s.instagram.replace(/^@/, ''))}/" target="_blank" rel="noopener">📷 ${esc(s.instagram)}</a>`,
     s.site && `<a class="btn" href="${/^https?:/.test(s.site) ? esc(s.site) : 'https://' + esc(s.site)}" target="_blank" rel="noopener">🔗 ${esc(s.site.replace(/^https?:\/\//, ''))}</a>`].filter(Boolean);
   abrirDlg(`
-    <div class="dlg-foto" style="--cat:var(--c-${s.cat})">${s.foto ? `<img src="${esc(s.foto)}" alt="">` : ''}</div>
+    <div class="dlg-foto" style="--cat:var(--c-${s.cat})">${s.foto ? `<img src="${esc(s.foto)}" alt=""${s.foto_pos ? ` style="object-position:${esc(s.foto_pos)}"` : ''}>` : ''}</div>
     <div class="dlg-corpo" style="--cat:var(--c-${s.cat})">
       <div class="selos" style="position:static">${selos(s)}</div>
       <h2 id="dlg-titulo">${esc(s.titulo)}</h2>
-      <div class="meta">${[s.genero, s.classificacao, s.duracao].filter(Boolean).map(esc).join(' · ')}</div>
+      <div class="meta">${[['Gênero', s.genero], ['Classificação', s.classificacao], ['Duração', s.duracao]].filter(([, v]) => v).map(([k, v]) => `${k}: ${esc(v)}`).join(' · ')}</div>
       <div class="meta">Produção: ${esc(s.produtor || '—')}</div>
       <div class="acoes">${botaoComprar(s, 'btn primario', 'topo')}
         <a class="btn whats" href="${esc(linkWhats(s))}" target="_blank" rel="noopener" data-track="whatsapp" data-id="${esc(s.id)}" data-local="topo">Compartilhar no WhatsApp</a></div>
       ${s.criancas ? '<p class="meta">Todas as crianças pagam ingresso.</p>' : ''}
       ${s.sinopse ? `<h3>Sinopse</h3><p>${esc(s.sinopse)}</p>` : ''}
-      ${s.ficha ? `<h3>Ficha técnica</h3>${fichaHtml(s.ficha)}` : ''}
       ${vids.length || extras.length ? `<h3 id="sec-videos">Vídeos e links</h3><div class="videos">${vids.join('')}</div>${extras.length ? `<div class="acoes">${extras.join('')}</div>` : ''}` : ''}
+      ${s.ficha ? `<h3>Ficha técnica</h3>${fichaHtml(s.ficha)}` : ''}
       <h3>Sessões</h3><div class="sessoes-lista">${porDia || '<div>Datas a confirmar</div>'}</div>
       <h3>Ingressos</h3>
       <div class="precos"><div><b>${precoTxt(s)}</b><span>${precoTxt(s) === 'Gratuito' ? 'Entrada' : 'Postos Sinparc, app e internet'}</span></div>
@@ -529,11 +533,12 @@ function ligar() {
     const tr = e.target.closest('[data-track]');
     if (tr) track(tr.dataset.track, { espetaculo: tr.dataset.id, local: tr.dataset.local, extra: tr.dataset.extra });
     if (abrirCard(e)) return;
-    const el = e.target.closest('[data-view],[data-cat],[data-dia],[data-detalhe],[data-onde],[data-ver-teatro],[data-fechar],[data-copiar],[data-copiarlink],[data-play],#limpar');
+    const el = e.target.closest('[data-view],[data-cat],[data-gen],[data-dia],[data-detalhe],[data-onde],[data-ver-teatro],[data-fechar],[data-copiar],[data-copiarlink],[data-play],#limpar');
     if (!el) return;
     const d = el.dataset;
     if (d.view) { track('aba', { extra: d.view }); S.view = d.view; aviso(''); render(); scrollTo({ top: 0 }); }
     else if (d.cat) { track('filtro', { local: 'categoria', extra: d.cat }); S.cat = (S.cat === d.cat && d.cat !== 'todos') ? 'todos' : d.cat; render(); }
+    else if (d.gen) { const g = d.gen === '*' ? '' : d.gen; track('filtro', { local: 'genero', extra: g }); S.genero = S.genero === g ? '' : g; $('#sel-genero').value = S.genero; render(); }
     else if (d.dia) { track('filtro', { local: 'dia', extra: d.dia }); aviso(''); S.dia = S.dia === d.dia ? '' : d.dia; render(); }
     else if (d.detalhe) abrirDetalhe(d.detalhe, d.sec);
     else if (d.onde) abrirOnde(d.onde);
@@ -562,7 +567,7 @@ async function iniciarPatrocinio() {
     const mostrar = () => {
       const p = lista[i % lista.length];
       const img = `<img src="${esc(p.imagem)}" width="${p.largura || 960}" height="${p.altura || 240}" alt="${esc(p.alt || p.nome)}">`;
-      el.innerHTML = `<small>Patrocínio master</small>${p.link
+      el.innerHTML = `<small>Realização</small>${p.link
         ? `<a href="${esc(p.link)}" target="_blank" rel="noopener sponsored" data-track="patrocinio" data-extra="${esc(p.id || p.nome)}">${img}</a>` : img}`;
       el.hidden = false;
       if (!vistos.has(p.id)) { vistos.add(p.id); track('patrocinio_view', { extra: p.id || p.nome }); }
@@ -576,23 +581,6 @@ async function iniciarPatrocinio() {
 }
 
 
-/* ---------- barra fixa de patrocinadores (rodapé) ---------- */
-async function iniciarBarraPatro() {
-  const el = $('#barra-patro');
-  try {
-    const { grupos } = await (await fetch('data/rodape-patrocinadores.json', { cache: 'no-cache' })).json();
-    const logo = it => {
-      const miolo = it.imagem ? `<img src="${esc(it.imagem)}" alt="${esc(it.nome || 'Patrocinador')}" loading="lazy">` : `<span>${esc(it.nome || 'Logo')}</span>`;
-      return it.link ? `<a href="${esc(it.link)}" target="_blank" rel="noopener sponsored" data-track="patrocinio_barra" data-extra="${esc(it.nome || '')}">${miolo}</a>` : `<i>${miolo}</i>`;
-    };
-    el.innerHTML = (grupos || []).map(g => `<div class="pg-grupo ${g.tamanho === 'pequeno' ? 'pequeno' : 'grande'}">${(g.itens || []).map(logo).join('')}</div>`).join('');
-    el.hidden = !(grupos || []).length;
-    document.body.classList.toggle('com-barra', !el.hidden);
-    const ajustar = () => { let f = 1; el.style.setProperty('--f', f); while (el.scrollWidth > el.clientWidth + 1 && f > .3) { f *= .94; el.style.setProperty('--f', f.toFixed(3)); } };
-    ajustar(); addEventListener('resize', ajustar);
-    document.fonts?.ready.then(ajustar);
-  } catch { el.hidden = true; }
-}
 
 /* ---------- início ---------- */
 async function iniciar() {
@@ -603,12 +591,11 @@ async function iniciar() {
     const MESES_L = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
     const di = dt(CFG.inicio), df = dt(CFG.fim);
     $('#hero-datas').innerHTML = di.getMonth() === df.getMonth()
-      ? `${di.getDate()} a ${df.getDate()} <b>${MESES_L[df.getMonth()]}</b> · Belo Horizonte`
+      ? `${pad(di.getDate())} a ${pad(df.getDate())} de <b>${MESES_L[df.getMonth()]}</b> de ${df.getFullYear()} · Belo Horizonte`
       : `${di.getDate()} <b>${MESES_L[di.getMonth()]}</b> a ${df.getDate()} <b>${MESES_L[df.getMonth()]}</b> · Belo Horizonte`;
     $('#rodape').innerHTML = `${esc(CFG.edicao)} ${esc(CFG.titulo)}<br>Os valores promocionais são praticados somente nos postos de venda, no app e na internet.`;
     renderSelects(); ligar(); render();
     iniciarPatrocinio();
-    iniciarBarraPatro();
     track('visita', { extra: showId ? 'link-espetaculo' : '' });
     if (showId) abrirDetalhe(showId);
   } catch (err) {
