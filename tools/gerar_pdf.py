@@ -426,7 +426,7 @@ pags += [f for f in FICHAS if f]
 
 # contracapa
 pags.append(pagina(
-    f'<div class="hero" style="padding-top:260px"><img src="{LOGO}"></div><div class="cap" style="text-align:center"><p style="font-size:38px;color:#f8f0ff">Vem viver esse encontro!</p>'
+    f'<div class="hero" style="padding-top:260px"><img src="{LOGO}"></div><div class="cap" style="text-align:center"><p style="font-size:38px;color:#f8f0ff">Venha viver esse encontro!</p>'
     f'<a class="btn c" style="display:flex;margin:40px 0" href="{e(SITE)}">Ver a programação atualizada no site</a>'
     f'<div class="lab" style="margin-top:10px">Realização</div><img src="{SINPARC}" style="width:420px;margin:6px auto 34px;display:block">'
     f'<p style="font-size:27px">{e(LOJA.replace("https://", ""))}<br>Programa gerado em {HOJE}. Datas, preços e horários podem mudar: confira no site.</p></div>'
