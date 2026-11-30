@@ -266,11 +266,11 @@ def pagina_show(i, s, prev, nxt):
     pos = s.get('foto_pos_pdf') or ''
     img = f'<img src="{e(f)}"{f' style="object-position:{e(pos)}"' if pos else ""}>' if f else f'<span class="ini cond">{e(s["titulo"][:1])}</span>'
     selos = ''.join([
-        '<span class="selo e">Estreia</span>' if sim(s.get('estreia')) else '',
+        '<span class="selo e">Estreante</span>' if sim(s.get('estreia')) else '',
         '<span class="selo">Libras</span>' if sim(s.get('libras')) else '',
         '<span class="selo">Audiodescrição</span>' if sim(s.get('audiodescricao')) else '',
     ])
-    meta = ' · '.join(f'{k}: {v}' for k, v in [('Gênero', s.get('genero')), ('Classificação', s.get('classificacao')), ('Duração', s.get('duracao'))] if v)
+    meta = ' · '.join(f'{k}: {v}' for k, v in [('Gênero', s.get('genero')), ('Classificação', s.get('classificacao')), ('Duração', s.get('duracao')), ('Na Campanha', 'Estreante' if sim(s.get('estreia')) else 'Reapresentação')] if v)
     prod = f"Produção: {s['produtor']}" if s.get('produtor') else ''
     preco_raw = s.get('preco') or str(CFG.get('precoPadrao', ''))
     gratis = norm(preco_raw).strip() in ('0', 'gratuito', 'gratis')
