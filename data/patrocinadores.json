@@ -1,29 +1,11 @@
 [
   {
-    "id": "master-1",
-    "nome": "Patrocinador master 1",
-    "imagem": "assets/patrocinadores/master-1.webp",
+    "id": "sinparc",
+    "nome": "Sinparc",
+    "imagem": "assets/realizacao-sinparc.webp",
     "largura": 960,
     "altura": 240,
     "link": "",
-    "alt": "Espaço reservado para o patrocinador master da 52ª Campanha de Popularização Teatro & Dança"
-  },
-  {
-    "id": "master-2",
-    "nome": "Patrocinador master 2",
-    "imagem": "assets/patrocinadores/master-2.webp",
-    "largura": 960,
-    "altura": 240,
-    "link": "",
-    "alt": "Espaço reservado para o patrocinador master da 52ª Campanha de Popularização Teatro & Dança"
-  },
-  {
-    "id": "master-3",
-    "nome": "Patrocinador master 3",
-    "imagem": "assets/patrocinadores/master-3.webp",
-    "largura": 960,
-    "altura": 240,
-    "link": "",
-    "alt": "Espaço reservado para o patrocinador master da 52ª Campanha de Popularização Teatro & Dança"
+    "alt": "Realização: Sinparc – Sindicato dos Produtores de Artes Cênicas de Minas Gerais"
   }
 ]
