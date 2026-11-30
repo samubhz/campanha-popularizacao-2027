@@ -33,7 +33,8 @@ code { background: rgba(255,255,255,.12); padding: 1px 5px; border-radius: 4px; 
 .aviso-exemplo { background: var(--latao); color: #2a0b35; text-align: center; padding: 8px 16px; font-size: 14px; font-weight: 600; }
 
 /* topo */
-.hero { text-align: center; padding: 18px 0 26px; background: linear-gradient(to bottom, rgba(36,10,48,0) 62%, var(--bg)), url(assets/fundo-roxo.webp) center top / cover no-repeat, var(--bg); }
+.hero { position: relative; isolation: isolate; text-align: center; padding: calc(12px + 5.6vw) 0 26px; background: linear-gradient(to bottom, rgba(36,10,48,0) 62%, var(--bg)), url(assets/fundo-roxo.webp) center top / cover no-repeat, var(--bg); }
+.hero::before { content: ''; position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 1800 / 423; background: url(assets/cortina.webp?v=2) center top / 100% auto no-repeat; pointer-events: none; z-index: -1; }
 .hero-frase { display: block; width: min(86%, 560px); height: auto; margin: 0 auto 2px; }
 .hero-img { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; filter: drop-shadow(0 10px 22px rgba(0,0,0,.55)); }
 .hero-datas { font-family: 'Avenir Next Condensed', 'Arial Narrow', 'Helvetica Neue', sans-serif; font-size: 1.9rem; font-weight: 800; letter-spacing: .03em; margin: 6px 16px 0; color: #fff; text-transform: uppercase; }
@@ -221,3 +222,5 @@ body.com-barra { padding-bottom: 76px; }
 .barra-patro img { max-height: calc(var(--f, 1) * 34px); max-width: calc(var(--f, 1) * 110px); width: auto; height: auto; object-fit: contain; }
 .pg-grupo.pequeno img { max-height: calc(var(--f, 1) * 16px); max-width: calc(var(--f, 1) * 64px); }
 @media (min-width: 900px) { .barra-patro { height: 76px; } body.com-barra { padding-bottom: 84px; } }
+
+@media (max-width: 600px) { .hero-frase { width: 72%; } }
