@@ -96,7 +96,7 @@ function linkMaps(t) {
 
 /* ---------- estado ---------- */
 let CFG, TEATROS = {}, SHOWS = [];
-const PADRAO = { q: '', cat: 'todos', dia: '', teatro: '', genero: '', acess: '', view: 'espetaculos' };
+const PADRAO = { q: '', cat: 'todos', dia: '', teatro: '', genero: '', tipo: '', acess: '', view: 'espetaculos' };
 const S = { ...PADRAO };
 
 function lerHash() {
@@ -171,6 +171,8 @@ function passa(s, ignorarDia) {
   if (S.cat !== 'todos' && s.cat !== S.cat) return false;
   if (S.teatro && s.teatro !== S.teatro) return false;
   if (S.genero && s.genero !== S.genero) return false;
+  if (S.tipo === 'estreia' && !s.estreia) return false;
+  if (S.tipo === 'reapresentacao' && s.estreia) return false;
   if (S.acess && !(s.libras || s.ad)) return false;
   if (S.q && !norm(S.q).split(/\s+/).every(w => s.busca.includes(w))) return false;
   if (!ignorarDia && S.dia && !temDia(s, S.dia)) return false;
@@ -186,7 +188,7 @@ function foto(s, grande) {
 function selos(s) {
   return [
     `<span class="selo cat">${CATS[s.cat].nome}</span>`,
-    s.estreia ? '<span class="selo estreia">Estreia</span>' : '',
+    s.estreia ? '<span class="selo estreia">Estreante</span>' : '',
     s.libras ? '<span class="selo">Libras</span>' : '',
     s.ad ? '<span class="selo">Audiodescrição</span>' : '',
   ].join('');
@@ -296,6 +298,13 @@ function renderCats() {
     .filter(([k]) => k === 'todos' || SHOWS.some(s => s.cat === k));
   $('#cats').innerHTML = itens.map(([k, nome]) =>
     `<button class="chip" data-cat="${k}" aria-pressed="${S.cat === k}">${nome}<small>${cnt(k)}</small></button>`).join('');
+}
+function renderTipos() {
+  const base = SHOWS.filter(s => { const t = S.tipo; S.tipo = ''; const r = passa(s, false); S.tipo = t; return r; });
+  const n = { estreia: base.filter(s => s.estreia).length, reapresentacao: base.filter(s => !s.estreia).length };
+  $('#tipos').innerHTML = `<span class="rotulo">Na Campanha</span><button class="chip" data-tipo="*" aria-pressed="${!S.tipo}">Todos</button>` +
+    `<button class="chip" data-tipo="estreia" aria-pressed="${S.tipo === 'estreia'}">Estreantes<small>${n.estreia}</small></button>` +
+    `<button class="chip" data-tipo="reapresentacao" aria-pressed="${S.tipo === 'reapresentacao'}">Reapresentações<small>${n.reapresentacao}</small></button>`;
 }
 function renderGeneros() {
   const base = SHOWS.filter(s => { const g = S.genero; S.genero = ''; const r = passa(s, false); S.genero = g; return r; });
@@ -415,10 +424,10 @@ function renderIngressos() {
 function render() {
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === S.view));
   const filtrosShow = S.view === 'espetaculos';
-  $('#cats').hidden = $('#generos').hidden = $('#dias-wrap').hidden = $('#mais').hidden = !filtrosShow;
+  $('#cats').hidden = $('#tipos').hidden = $('#generos').hidden = $('#dias-wrap').hidden = $('#mais').hidden = !filtrosShow;
   $('#filtros').hidden = S.view === 'ingressos';
   $('#busca').placeholder = filtrosShow ? 'Buscar espetáculo, teatro, ator, gênero…' : 'Buscar teatro ou bairro…';
-  if (filtrosShow) { renderCats(); renderGeneros(); renderDias(); renderLista(); }
+  if (filtrosShow) { renderCats(); renderTipos(); renderGeneros(); renderDias(); renderLista(); }
   else if (S.view === 'teatros') renderTeatros();
   else renderIngressos();
   gravarHash($('#dlg').open ? $('#dlg').dataset.id : '');
@@ -477,7 +486,7 @@ function abrirDetalhe(id, secao) {
     <div class="dlg-corpo" style="--cat:var(--c-${s.cat})">
       <div class="selos" style="position:static">${selos(s)}</div>
       <h2 id="dlg-titulo">${esc(s.titulo)}</h2>
-      <div class="meta">${[['Gênero', s.genero], ['Classificação', s.classificacao], ['Duração', s.duracao]].filter(([, v]) => v).map(([k, v]) => `${k}: ${esc(v)}`).join(' · ')}</div>
+      <div class="meta">${[['Gênero', s.genero], ['Classificação', s.classificacao], ['Duração', s.duracao], ['Na Campanha', s.estreia ? 'Estreante' : 'Reapresentação']].filter(([, v]) => v).map(([k, v]) => `${k}: ${esc(v)}`).join(' · ')}</div>
       <div class="meta">Produção: ${esc(s.produtor || '—')}</div>
       <div class="acoes">${botaoComprar(s, 'btn primario', 'topo')}
         <a class="btn whats" href="${esc(linkWhats(s))}" target="_blank" rel="noopener" data-track="whatsapp" data-id="${esc(s.id)}" data-local="topo">Compartilhar no WhatsApp</a></div>
@@ -533,11 +542,12 @@ function ligar() {
     const tr = e.target.closest('[data-track]');
     if (tr) track(tr.dataset.track, { espetaculo: tr.dataset.id, local: tr.dataset.local, extra: tr.dataset.extra });
     if (abrirCard(e)) return;
-    const el = e.target.closest('[data-view],[data-cat],[data-gen],[data-dia],[data-detalhe],[data-onde],[data-ver-teatro],[data-fechar],[data-copiar],[data-copiarlink],[data-play],#limpar');
+    const el = e.target.closest('[data-view],[data-cat],[data-gen],[data-tipo],[data-dia],[data-detalhe],[data-onde],[data-ver-teatro],[data-fechar],[data-copiar],[data-copiarlink],[data-play],#limpar');
     if (!el) return;
     const d = el.dataset;
     if (d.view) { track('aba', { extra: d.view }); S.view = d.view; aviso(''); render(); scrollTo({ top: 0 }); }
     else if (d.cat) { track('filtro', { local: 'categoria', extra: d.cat }); S.cat = (S.cat === d.cat && d.cat !== 'todos') ? 'todos' : d.cat; render(); }
+    else if (d.tipo) { const t = d.tipo === '*' ? '' : d.tipo; track('filtro', { local: 'tipo', extra: t }); S.tipo = S.tipo === t ? '' : t; render(); }
     else if (d.gen) { const g = d.gen === '*' ? '' : d.gen; track('filtro', { local: 'genero', extra: g }); S.genero = S.genero === g ? '' : g; $('#sel-genero').value = S.genero; render(); }
     else if (d.dia) { track('filtro', { local: 'dia', extra: d.dia }); aviso(''); S.dia = S.dia === d.dia ? '' : d.dia; render(); }
     else if (d.detalhe) abrirDetalhe(d.detalhe, d.sec);
