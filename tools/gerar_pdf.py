@@ -283,7 +283,7 @@ def pagina_show(i, s, prev, nxt):
     if gratis and not s.get('link_ingresso') and not esg:
         comprar = '<span class="btn c">ENTRADA GRATUITA</span>'
     msg = (f"Olha o espetáculo que eu vi na Campanha de Popularização Teatro & Dança! 🎭\nBora a gente ir? Acho que você vai gostar!\n\n*{s['titulo']}*\n"
-           + (f"📍 {t['nome']}\n" if t else '') + f"\n{SITE}#show={s['id']}")
+           + (f"📍 {t['nome']}\n" if t else '') + f"\n{SITE}e/{s['id']}.html")
     whats = f'<a class="btn w" href="https://wa.me/?text={urllib.parse.quote(msg)}">Compartilhar</a>'
 
     # sessões
