@@ -238,7 +238,8 @@ function fichaHtml(txt) {
 }
 
 /* ---------- compartilhar ---------- */
-function linkShow(s) { return `${location.origin}${location.pathname}#show=${encodeURIComponent(s.id)}`; }
+// página própria do espetáculo (e/<id>.html, gerada por tools/gerar_compartilhar.py): traz a foto na prévia do WhatsApp
+function linkShow(s) { return new URL(`e/${encodeURIComponent(s.id)}.html`, location.origin + location.pathname.replace(/[^/]*$/, '')).href; }
 function msgWhats(s) {
   const ref = refData();
   const prox = s.sessoes.filter(x => x.d >= ref).slice(0, 3);

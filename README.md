@@ -93,4 +93,12 @@ python3 tools/gerar_pdf.py programa-campanha-2027.pdf
 
 Depois, envie o novo PDF para o repositório, substituindo o antigo. O PDF lê sem internet, mas os botões de comprar, mapa e vídeos precisam de conexão.
 
+## Compartilhar com foto
+
+O botão Compartilhar manda o link `e/<id>.html`, uma página pequena de cada espetáculo com título, datas e foto (a prévia que aparece no WhatsApp) que abre o detalhe no site. Depois de mudar `espetaculos.csv` ou as fotos, gere de novo:
+
+```bash
+python3 tools/gerar_compartilhar.py
+```
+
 `tools/receptor-metricas.gs` é o código do receptor das métricas (Google Apps Script), guardado aqui para o caso de precisar recriar a planilha.
